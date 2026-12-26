@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  
+  <!-- 🔍 SEO Meta Tags -->
+  <title>Mekalshuta 3D Car Racing Game – Free Online Highway Racing (Play Now)</title>
+  <meta name="description" content="Play Mekalshuta 3D Car Racing Game online for free! Realistic 3D highway traffic racing game with mobile touch controls, engine sound, high score and smooth graphics. No download required." />
+  <meta name="keywords" content="3d car racing game, free online car game, highway racing 3d, mekalshuta game, car racing browser game, mobile car racing game, realistic 3d racing" />
+  <meta name="author" content="Mekalshuta" />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#0b1026" />
+  <link rel="canonical" href="https://mekalshuta.netlify.app/" />
+
+  <!-- Open Graph / Social -->
+  <meta property="og:title" content="Mekalshuta 3D Car Racing Game – Play Free Online" />
+  <meta property="og:description" content="Realistic 3D highway car racing game. Play instantly on mobile or PC!" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://mekalshuta.netlify.app/" />
+
+  <!-- Schema.org Game Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "Mekalshuta 3D Car Racing",
+    "description": "Free online realistic 3D highway car racing game with mobile and keyboard controls.",
+    "genre": ["Racing", "Arcade", "3D"],
+    "gamePlatform": ["Web Browser", "Android", "iOS", "PC"],
+    "applicationCategory": "Game",
+    "operatingSystem": "Any",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "INR"
+    },
+    "author": {
+      "@type": "Organization",
+      "name": "Mekalshuta"
+    }
+  }
+  </script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    :root {
+      --maroon: #6b2308;
+      --orange: #f97316;
+      --cream: #fdf6ee;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2d7cb;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--cream);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* 🔝 हेडर */
+    header {
+      background: var(--maroon);
+      color: #fff;
+      padding: 14px 5%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+    }
+    .brand {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #f6ad55;
+      text-decoration: none;
+    }
+    .sound-btn {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    /* 🎮 गेम कंटेनर */
+    .game-shell {
+      position: relative;
+      width: 100%;
+      height: 72vh;
+      min-height: 430px;
+      max-height: 720px;
+      background: #050816;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+    }
+    #gameCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* HUD */
+    .hud {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 10;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .hud-box {
+      background: rgba(10, 15, 30, 0.72);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.14);
+      color: #f8fafc;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .hud-box span { color: #38bdf8; }
+    .speed-val { color: #4ade80 !important; font-size: 1.05rem; }
+
+    /* मोबाइल टच कंट्रोल */
+    .controls-overlay {
+      position: absolute;
+      bottom: 16px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 18px;
+      pointer-events: none;
+      z-index: 12;
+    }
+    .ctrl-group {
+      display: flex;
+      gap: 12px;
+      pointer-events: auto;
+    }
+    .ctrl-btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.72);
+      border: 2px solid rgba(56, 189, 248, 0.55);
+      color: #e2e8f0;
+      font-size: 1.5rem;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: 0.12s;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.45);
+    }
+    .ctrl-btn:active, .ctrl-btn.pressed {
+      transform: scale(0.92);
+      background: rgba(249, 115, 22, 0.85);
+      border-color: #fff;
+    }
+
+    /* ओवरले स्क्रीन (Start / Game Over) */
+    .overlay-screen {
+      position: absolute;
+      inset: 0;
+      background: rgba(4, 8, 20, 0.78);
+      backdrop-filter: blur(6px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 20;
+      color: #fff;
+    }
+    .overlay-screen.hidden { display: none; }
+    .overlay-screen h2 {
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      margin-bottom: 10px;
+      color: #f8fafc;
+    }
+    .overlay-screen p {
+      color: #cbd5e1;
+      max-width: 420px;
+      margin-bottom: 20px;
+      font-size: 0.95rem;
+    }
+    .start-btn {
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: #fff;
+      border: none;
+      padding: 14px 34px;
+      border-radius: 14px;
+      font-size: 1.08rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(249, 115, 22, 0.45);
+      transition: 0.2s;
+    }
+    .start-btn:hover { transform: translateY(-2px) scale(1.02); }
+
+    /* 📄 SEO कंटेंट सेक्शन */
+    .seo-content {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 42px 5% 60px;
+    }
+    .seo-content h1 {
+      color: var(--maroon);
+      font-size: clamp(1.5rem, 3.6vw, 2.2rem);
+      margin-bottom: 12px;
+      line-height: 1.25;
+    }
+    .seo-content h2 {
+      color: var(--maroon);
+      font-size: 1.3rem;
+      margin: 26px 0 10px;
+    }
+    .seo-content p, .seo-content li {
+      color: #475569;
+      font-size: 0.97rem;
+      line-height: 1.7;
+    }
+    .seo-content ul { padding-left: 20px; margin-top: 8px; }
+    .faq-item {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-top: 10px;
+    }
+    .faq-item strong { color: var(--maroon); display: block; margin-bottom: 4px; }
+
+    footer {
+      background: var(--maroon);
+      color: #f5d9c6;
+      text-align: center;
+      padding: 20px 5%;
+      font-size: 0.88rem;
+    }
+
+    @media (max-width: 600px) {
+      .ctrl-btn { width: 58px; height: 58px; font-size: 1.3rem; }
+      .game-shell { height: 68vh; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <a href="#" class="brand">Mekalshuta 3D Racing</a>
+    <button class="sound-btn" id="soundToggle" onclick="toggleSound()">🔊 Sound: ON</button>
+  </header>
+
+  <!-- 🎮 3D गेम एरिया -->
+  <div class="game-shell" id="gameShell">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD -->
+    <div class="hud">
+      <div class="hud-box">🏆 स्कोर: <span id="scoreVal">0</span></div>
+      <div class="hud-box">⚡ स्पीड: <span class="speed-val" id="speedVal">0 km/h</span></div>
+      <div class="hud-box">👑 बेस्ट: <span id="bestVal">0</span></div>
+    </div>
+
+    <!-- टच कंट्रोल -->
+    <div class="controls-overlay">
+      <div class="ctrl-group">
+        <button class="ctrl-btn" id="btnLeft">◀</button>
+        <button class="ctrl-btn" id="btnRight">▶</button>
+      </div>
+      <div class="ctrl-group">
+        <button class="ctrl-btn" id="btnBrake">▼</button>
+        <button class="ctrl-btn" id="btnGas">▲</button>
+      </div>
+    </div>
+
+    <!-- स्टार्ट स्क्रीन -->
+    <div class="overlay-screen" id="startScreen">
+      <h2>🏎️ 3D हाईवे कार रेसिंग</h2>
+      <p>ट्रैफिक कारों से बचते हुए जितना हो सके आगे बढ़ो! मोबाइल पर नीचे बटन और PC पर Arrow Keys / WASD दबाओ।</p>
+      <button class="start-btn" onclick="startGame()">🚀 गेम शुरू करें</button>
+    </div>
+
+    <!-- गेम ओवर स्क्रीन -->
+    <div class="overlay-screen hidden" id="gameOverScreen">
+      <h2>💥 क्रैश हो गया!</h2>
+      <p id="finalScoreText">आपका स्कोर: 0</p>
+      <button class="start-btn" onclick="startGame()">🔄 फिर से खेलें</button>
+    </div>
+  </div>
+
+  <!-- 🔍 Google SEO के लिए कंटेंट -->
+  <main class="seo-content">
+    <h1>Mekalshuta 3D Car Racing Game – Play Free Online Highway Racing</h1>
+    <p>
+      <strong>Mekalshuta 3D Car Racing</strong> एक मुफ्त ऑनलाइन 3D हाईवे रेसिंग गेम है जिसे आप बिना किसी डाउनलोड के सीधे अपने मोबाइल या कंप्यूटर ब्राउज़र में खेल सकते हैं। इस गेम में रियलिस्टिक 3D ग्राफिक्स, लाइव स्पीडोमीटर, इंजन साउंड और हाई स्कोर सेव सिस्टम मौजूद है।
+    </p>
+
+    <h2>🎮 कैसे खेलें (How to Play)</h2>
+    <ul>
+      <li><strong>मोबाइल:</strong> स्क्रीन पर नीचे दिए गए ◀ ▶ बटन से कार मोड़ें और ▲ से गैस बढ़ाएं।</li>
+      <li><strong>PC / लैपटॉप:</strong> Arrow Keys या W, A, S, D दबाकर कार कंट्रोल करें।</li>
+      <li>सड़क पर आने वाली दूसरी कारों से टकराए बिना जितनी दूर जाएंगे, आपका स्कोर उतना ज़्यादा बढ़ेगा।</li>
+    </ul>
+
+    <h2>✨ गेम के मुख्य फीचर्स</h2>
+    <ul>
+      <li>रियलिस्टिक 3D हाईवे, स्ट्रीट लाइट्स और शैडो इफेक्ट</li>
+      <li>मोबाइल टच कंट्रोल + कीबोर्ड सपोर्ट</li>
+      <li>ऑटोमैटिक स्पीड बढ़ना और कठिन होता ट्रैफिक</li>
+      <li>हाई स्कोर ब्राउज़र में सेव रहता है</li>
+      <li>100% फ्री और तेज़ लोडिंग</li>
+    </ul>
+
+    <h2>❓ अक्सर पूछे जाने वाले सवाल (FAQ)</h2>
+    <div class="faq-item">
+      <strong>क्या यह गेम मुफ्त है?</strong>
+      हाँ, Mekalshuta 3D Car Racing पूरी तरह मुफ्त है और इसे किसी ऐप डाउनलोड की ज़रूरत नहीं है।
+    </div>
+    <div class="faq-item">
+      <strong>क्या मैं इसे मोबाइल पर खेल सकता हूँ?</strong>
+      बिल्कुल! यह गेम मोबाइल टच कंट्रोल के साथ बनाया गया है और स्मार्टफोन ब्राउज़र में बेहतरीन चलता है।
+    </div>
+    <div class="faq-item">
+      <strong>मेरा हाई स्कोर सेव रहेगा या नहीं?</strong>
+      हाँ, आपका बेस्ट स्कोर आपके ब्राउज़र में अपने आप सेव रहता है।
+    </div>
+  </main>
+
+  <footer>
+    © 2025 Mekalshuta 3D Car Racing Game | All Rights Reserved
+  </footer>
+
+  <script>
+    // ================== THREE.JS 3D सेटअप ==================
+    const shell = document.getElementById('gameShell');
+    const canvas = document.getElementById('gameCanvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(shell.clientWidth, shell.clientHeight);
+    renderer.shadowMap.enabled = true;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b132b);
+    scene.fog = new THREE.Fog(0x0b132b, 25, 105);
+
+    const camera = new THREE.PerspectiveCamera(58, shell.clientWidth / shell.clientHeight, 0.1, 200);
+    camera.position.set(0, 4.4, 8.8);
+    camera.lookAt(0, 1.2, -12);
+
+    // लाइट्स
+    const hemi = new THREE.HemisphereLight(0x9ad0ff, 0x1f2937, 0.9);
+    scene.add(hemi);
+
+    const sun = new THREE.DirectionalLight(0xffd6a5, 1.25);
+    sun.position.set(-14, 22, 10);
+    sun.castShadow = true;
+    sun.shadow.mapSize.width = 1024;
+    sun.shadow.mapSize.height = 1024;
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = 80;
+    sun.shadow.camera.left = -20;
+    sun.shadow.camera.right = 20;
+    sun.shadow.camera.top = 25;
+    sun.shadow.camera.bottom = -25;
+    scene.add(sun);
+
+    // ज़मीन
+    const groundGeo = new THREE.PlaneGeometry(240, 260);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.95 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.set(0, -0.02, -90);
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // हाईवे रोड
+    const roadGeo = new THREE.PlaneGeometry(12.5, 260);
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.8 });
+    const road = new THREE.Mesh(roadGeo, roadMat);
+    road.rotation.x = -Math.PI / 2;
+    road.position.set(0, 0, -90);
+    road.receiveShadow = true;
+    scene.add(road);
+
+    // सड़क के किनारे की पट्टियां
+    function makeBarrier(x) {
+      const geo = new THREE.BoxGeometry(0.35, 0.55, 260);
+      const mat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.5 });
+      const b = new THREE.Mesh(geo, mat);
+      b.position.set(x, 0.28, -90);
+      b.receiveShadow = true;
+      scene.add(b);
+    }
+    makeBarrier(-6.35);
+    makeBarrier(6.35);
+
+    // लेन मार्किंग (दो लेन डिवाइडर)
+    const laneMarkers = [];
+    const dashGeo = new THREE.BoxGeometry(0.16, 0.02, 3.2);
+    const dashMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+
+    for (let laneX of [-2.1, 2.1]) {
+      for (let z = 10; z > -140; z -= 8) {
+        const dash = new THREE.Mesh(dashGeo, dashMat);
+        dash.position.set(laneX, 0.02, z);
+        scene.add(dash);
+        laneMarkers.push(dash);
+      }
+    }
+
+    // स्ट्रीट लाइट्स / खंभे
+    const poles = [];
+    const poleGeo = new THREE.CylinderGeometry(0.09, 0.11, 6.5, 8);
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.4 });
+    const lampGeo = new THREE.BoxGeometry(0.7, 0.12, 0.25);
+    const lampMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+
+    for (let z = 6; z > -140; z -= 18) {
+      for (let side of [-1, 1]) {
+        const group = new THREE.Group();
+        const pole = new THREE.Mesh(poleGeo, poleMat);
+        pole.position.y = 3.25;
+        group.add(pole);
+        const lamp = new THREE.Mesh(lampGeo, lampMat);
+        lamp.position.set(-side * 0.35, 6.4, 0);
+        group.add(lamp);
+        group.position.set(side * 6.9, 0, z);
+        scene.add(group);
+        poles.push(group);
+      }
+    }
+
+    // ================== कार बनाने वाला फंक्शन ==================
+    function createCar(bodyColor, isPlayer = false) {
+      const car = new THREE.Group();
+
+      // निचला बॉडी
+      const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, metalness: 0.55, roughness: 0.3 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.52, 3.8), bodyMat);
+      body.position.y = 0.58;
+      body.castShadow = true;
+      car.add(body);
+
+      // केबिन (ऊपर का हिस्सा)
+      const cabinMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.7, roughness: 0.15 });
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.48, 1.85), cabinMat);
+      cabin.position.set(0, 1.02, -0.15);
+      cabin.castShadow = true;
+      car.add(cabin);
+
+      // स्पॉइलर
+      const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.1, 0.35), bodyMat);
+      spoiler.position.set(0, 1.04, 1.75);
+      car.add(spoiler);
+
+      // पहिये
+      const wheelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.26, 16);
+      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 });
+      const wheelPos = [
+        [-0.92, 0.34, -1.15],
+        [0.92, 0.34, -1.15],
+        [-0.92, 0.34, 1.2],
+        [0.92, 0.34, 1.2]
+      ];
+      wheelPos.forEach(([x, y, z]) => {
+        const w = new THREE.Mesh(wheelGeo, wheelMat);
+        w.rotation.z = Math.PI / 2;
+        w.position.set(x, y, z);
+        w.castShadow = true;
+        car.add(w);
+      });
+
+      // हेडलाइट्स (सफेद)
+      const headMat = new THREE.MeshBasicMaterial({ color: 0xfff7cc });
+      [-0.55, 0.55].forEach(x => {
+        const h = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.14, 0.08), headMat);
+        h.position.set(x, 0.6, -1.92);
+        car.add(h);
+      });
+
+      // टेललाइट्स (लाल)
+      const tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+      [-0.55, 0.55].forEach(x => {
+        const t = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.14, 0.08), tailMat);
+        t.position.set(x, 0.62, 1.92);
+        car.add(t);
+      });
+
+      // प्लेयर कार के लिए हेडलाइट बीम
+      if (isPlayer) {
+        const beam = new THREE.SpotLight(0xfff5cc, 1.6, 34, Math.PI / 5, 0.45, 1);
+        beam.position.set(0, 0.9, -1.9);
+        beam.target.position.set(0, 0.2, -14);
+        car.add(beam);
+        car.add(beam.target);
+      }
+
+      return car;
+    }
+
+    // प्लेयर कार
+    const playerCar = createCar(0xf97316, true);
+    playerCar.position.set(0, 0, 1.5);
+    scene.add(playerCar);
+
+    // ================== ट्रैफिक कार पूल ==================
+    const trafficColors = [0x3b82f6, 0x10b981, 0xef4444, 0xa855f7, 0xeab308, 0xe2e8f0];
+    const trafficCars = [];
+
+    function spawnTraffic(zPos) {
+      const lane = [-3.8, 0, 3.8][Math.floor(Math.random() * 3)];
+      const color = trafficColors[Math.floor(Math.random() * trafficColors.length)];
+      const car = createCar(color, false);
+      car.position.set(lane, 0, zPos || -90 - Math.random() * 30);
+      scene.add(car);
+      trafficCars.push(car);
+    }
+
+    // शुरुआत में कुछ कारें
+    for (let i = 0; i < 6; i++) {
+      spawnTraffic(-25 - i * 18);
+    }
+
+    // ================== गेम स्टेट ==================
+    let running = false;
+    let gameSpeed = 0.42;
+    let playerX = 0;
+    let targetTilt = 0;
+    let score = 0;
+    let bestScore = Number(localStorage.getItem('mekalshutaRacingBest') || 0);
+    document.getElementById('bestVal').textContent = bestScore;
+
+    const keys = { left: false, right: false, gas: false, brake: false };
+
+    // कीबोर्ड
+    window.addEventListener('keydown', e => {
+      if (['ArrowLeft', 'a', 'A'].includes(e.key)) keys.left = true;
+      if (['ArrowRight', 'd', 'D'].includes(e.key)) keys.right = true;
+      if (['ArrowUp', 'w', 'W'].includes(e.key)) keys.gas = true;
+      if (['ArrowDown', 's', 'S'].includes(e.key)) keys.brake = true;
+    });
+    window.addEventListener('keyup', e => {
+      if (['ArrowLeft', 'a', 'A'].includes(e.key)) keys.left = false;
+      if (['ArrowRight', 'd', 'D'].includes(e.key)) keys.right = false;
+      if (['ArrowUp', 'w', 'W'].includes(e.key)) keys.gas = false;
+      if (['ArrowDown', 's', 'S'].includes(e.key)) keys.brake = false;
+    });
+
+    // टच बटन बाइंडिंग
+    function bindBtn(id, key) {
+      const el = document.getElementById(id);
+      const down = e => { e.preventDefault(); keys[key] = true; el.classList.add('pressed'); };
+      const up = e => { e.preventDefault(); keys[key] = false; el.classList.remove('pressed'); };
+      el.addEventListener('touchstart', down, { passive: false });
+      el.addEventListener('touchend', up, { passive: false });
+      el.addEventListener('mousedown', down);
+      el.addEventListener('mouseup', up);
+      el.addEventListener('mouseleave', up);
+    }
+    bindBtn('btnLeft', 'left');
+    bindBtn('btnRight', 'right');
+    bindBtn('btnGas', 'gas');
+    bindBtn('btnBrake', 'brake');
+
+    // ================== ऑडियो इंजन साउंड (Web Audio) ==================
+    let audioCtx = null;
+    let engineOsc = null;
+    let engineGain = null;
+    let soundOn = true;
+
+    function initAudio() {
+      if (audioCtx) return;
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+      engineOsc = audioCtx.createOscillator();
+      engineGain = audioCtx.createGain();
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 420;
+
+      engineOsc.type = 'sawtooth';
+      engineOsc.frequency.value = 70;
+      engineGain.gain.value = 0.025;
+
+      engineOsc.connect(filter);
+      filter.connect(engineGain);
+      engineGain.connect(audioCtx.destination);
+      engineOsc.start();
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      d
